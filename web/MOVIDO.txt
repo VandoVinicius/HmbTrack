@@ -1,0 +1,5 @@
+Os arquivos do app foram movidos para:
+
+C:\Users\Joaov\hmb-track\hmbtrack\
+
+Use index.html e TESTAR.bat na pasta hmbtrack.

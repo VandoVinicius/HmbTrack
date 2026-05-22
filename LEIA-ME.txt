@@ -1,0 +1,18 @@
+HMB Track - estrutura de pastas
+===============================
+
+hmbtrack\          <- APP COMPLETO (abra daqui)
+  index.html       <- arquivo principal (NAO index.html.html)
+  manifest.json
+  sw.js
+  firebase-config.js
+  firebase-init.js
+  icon-144.png
+  icon-192.png
+  icon-512.png
+  TESTAR.bat       <- duplo clique para testar
+
+windows\           <- instalador HMB Track Classic (.msix)
+android\           <- google-services.json (app Android Firebase)
+
+Firebase + Firestore: ver COLE_ISSO_NO_FIREBASE.md

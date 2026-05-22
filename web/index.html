@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HMB Track</title>
+
+<!-- ═══ PWA MANIFEST ═══ -->
+<link rel="manifest" href="manifest.json">
+
+<!-- ═══ THEME / BROWSER ═══ -->
+<meta name="theme-color" content="#1a56db">
+<meta name="description" content="Sistema inteligente de controle de motoristas e entregas em tempo real.">
+<meta name="mobile-web-app-capable" content="yes">
+
+<!-- ═══ APPLE / iPHONE (PWA nativo no iOS) ═══ -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HMB Track">
+<!-- Ícones Apple (iOS não lê o manifest, precisa dessas tags) -->
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icon-144.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
+<!-- Splash screens iPhone -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-startup-image" href="icon-512.png">
+
+<!-- ═══ OPEN GRAPH (compartilhamento) ═══ -->
+<meta property="og:title" content="HMB Track">
+<meta property="og:description" content="Sistema inteligente de controle de motoristas e entregas.">
+<meta property="og:image" content="icon-512.png">
+<meta property="og:type" content="website">
+
+<!-- ═══ FAVICON ═══ -->
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="shortcut icon" href="icon-192.png">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<!-- Firebase: edite web/firebase-config.js com as credenciais do console -->
+<script type="module" src="firebase-init.js"></script>
+
+<style>
+/* ══════════════════════════ RESET / VARS ══════════════════════════ */
+:root{
+  --blue-900:#1e3a8a;--blue-700:#1a56db;--blue-600:#1c64f2;--blue-500:#3f83f8;
+  --blue-400:#76a9fa;--blue-100:#ebf5ff;
+  --black:#0f172a;--gray-900:#1e293b;--gray-800:#334155;
+  --gray-700:#475569;--gray-500:#64748b;--gray-400:#94a3b8;
+  --gray-200:#e2e8f0;--gray-100:#f1f5f9;--gray-50:#f8fafc;--white:#ffffff;
+  --green:#10b981;--green-light:rgba(16,185,129,0.12);
+  --yellow:#f59e0b;--yellow-light:rgba(245,158,11,0.12);
+  --red:#ef4444;--red-light:rgba(239,68,68,0.12);
+  --radius:18px;--shadow:0 2px 16px rgba(15,23,42,0.08);
+  --shadow-md:0 4px 24px rgba(15,23,42,0.12);
+  --shadow-lg:0 8px 40px rgba(26,86,219,0.2);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;background:var(--gray-100);color:var(--black);}
+
+/* ══════════════════════════ SCREENS ══════════════════════════ */
+.screen{display:none;height:100dvh;height:100vh;flex-direction:column;overflow:hidden;}
+.screen.active{display:flex;}
+
+/* ══════════════════════════ SPLASH ══════════════════════════ */
+#screen-splash{
+  background:linear-gradient(155deg,#0f172a 0%,#1a3a6b 50%,#1a56db 100%);
+  align-items:center;justify-content:center;
+}
+.splash-logo{text-align:center;}
+.splash-ring{
+  width:110px;height:110px;border-radius:50%;margin:0 auto 24px;
+  background:linear-gradient(135deg,var(--blue-600),var(--blue-900));
+  display:flex;align-items:center;justify-content:center;font-size:52px;
+  box-shadow:0 0 0 16px rgba(26,86,219,0.15),0 12px 40px rgba(26,86,219,0.35);
+  animation:pop .6s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.splash-ring .spin-ring{
+  position:absolute;width:130px;height:130px;border-radius:50%;
+  border:3px solid transparent;border-top-color:var(--blue-400);
+  animation:rotate 1.4s linear infinite;
+}
+@keyframes rotate{to{transform:rotate(360deg)}}
+.splash-logo h1{color:#fff;font-size:36px;font-weight:900;letter-spacing:-1.5px;}
+.splash-logo h1 span{color:var(--blue-400);}
+.splash-logo p{color:rgba(255,255,255,0.5);font-size:14px;margin-top:8px;}
+
+/* ══════════════════════════ HOME ══════════════════════════ */
+#screen-home{
+  background:linear-gradient(155deg,#0f172a 0%,#1a3a6b 50%,#1a56db 100%);
+  align-items:center;justify-content:center;padding:32px 24px;
+  position:relative;overflow:hidden;
+}
+#screen-home::before{content:'';position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(59,130,246,0.15),transparent 70%);top:-100px;right:-100px;}
+#screen-home::after{content:'';position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,0.12),transparent 70%);bottom:-80px;left:-80px;}
+.home-top{text-align:center;margin-bottom:48px;z-index:1;}
+.home-logo-ring{width:90px;height:90px;border-radius:50%;margin:0 auto 18px;background:linear-gradient(135deg,var(--blue-600),var(--blue-900));display:flex;align-items:center;justify-content:center;font-size:42px;box-shadow:0 0 0 12px rgba(26,86,219,0.15),0 12px 32px rgba(26,86,219,0.3);}
+.home-top h1{color:#fff;font-size:32px;font-weight:900;letter-spacing:-1.5px;}
+.home-top h1 span{color:var(--blue-400);}
+.home-top p{color:rgba(255,255,255,0.5);font-size:14px;margin-top:8px;}
+.home-cards{width:100%;max-width:380px;z-index:1;display:flex;flex-direction:column;gap:14px;}
+.btn-role{width:100%;border:none;cursor:pointer;border-radius:20px;padding:0;transition:transform .15s,box-shadow .15s;overflow:hidden;}
+.btn-role:active{transform:scale(.97);}
+.btn-role-inner{display:flex;align-items:center;gap:18px;padding:22px 24px;}
+.btn-role.driver{background:var(--white);box-shadow:0 8px 32px rgba(255,255,255,.12),0 2px 8px rgba(0,0,0,.2);}
+.btn-role.admin{background:linear-gradient(135deg,var(--blue-600),var(--blue-900));box-shadow:var(--shadow-lg);border:1px solid rgba(255,255,255,.1);}
+.role-icon{width:54px;height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;}
+.btn-role.driver .role-icon{background:var(--blue-100);}
+.btn-role.admin .role-icon{background:rgba(255,255,255,.12);}
+.role-text{text-align:left;}
+.role-text strong{display:block;font-size:18px;font-weight:800;}
+.btn-role.driver .role-text strong{color:var(--blue-700);}
+.btn-role.admin .role-text strong{color:#fff;}
+.role-text span{font-size:12px;margin-top:2px;display:block;}
+.btn-role.driver .role-text span{color:var(--gray-500);}
+.btn-role.admin .role-text span{color:rgba(255,255,255,.6);}
+.role-arrow{margin-left:auto;font-size:20px;opacity:.4;}
+.btn-role.admin .role-arrow{color:#fff;}
+
+/* ══════════════════════════ LOGIN ══════════════════════════ */
+#screen-login{
+  background:linear-gradient(155deg,#0f172a 0%,#1a3a6b 60%,#1a56db 100%);
+  overflow-y:auto;align-items:center;justify-content:flex-start;padding:0;
+}
+.login-wrap{width:100%;max-width:420px;padding:60px 28px 40px;margin:0 auto;}
+.login-back{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.7);font-size:14px;font-weight:600;cursor:pointer;margin-bottom:36px;background:none;border:none;font-family:inherit;}
+.login-back:hover{color:#fff;}
+.login-header{margin-bottom:36px;}
+.login-role-chip{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);
+  border-radius:20px;padding:6px 14px;font-size:13px;font-weight:700;color:rgba(255,255,255,.8);
+  margin-bottom:16px;
+}
+.login-header h2{color:#fff;font-size:28px;font-weight:900;letter-spacing:-1px;}
+.login-header p{color:rgba(255,255,255,.55);font-size:14px;margin-top:8px;}
+.login-card{background:var(--white);border-radius:24px;padding:28px 24px;box-shadow:0 24px 64px rgba(0,0,0,.3);}
+.login-tabs{display:flex;background:var(--gray-100);border-radius:12px;padding:4px;margin-bottom:24px;}
+.login-tab{flex:1;padding:10px;border-radius:9px;border:none;background:transparent;font-size:13px;font-weight:700;color:var(--gray-500);cursor:pointer;transition:all .2s;font-family:inherit;}
+.login-tab.on{background:var(--white);color:var(--blue-700);box-shadow:var(--shadow);}
+.form-group{margin-bottom:16px;}
+.form-label{display:block;font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:7px;}
+.form-input{
+  width:100%;padding:14px 16px;border-radius:14px;
+  border:2px solid var(--gray-200);font-size:15px;
+  outline:none;transition:border-color .2s,box-shadow .2s;
+  font-family:inherit;background:var(--gray-50);color:var(--black);
+}
+.form-input:focus{border-color:var(--blue-600);box-shadow:0 0 0 4px rgba(26,86,219,.08);background:var(--white);}
+.password-wrap{position:relative;}
+.password-wrap .form-input{padding-right:48px;}
+.eye-btn{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:18px;cursor:pointer;color:var(--gray-400);}
+.login-error{background:var(--red-light);border:1px solid rgba(239,68,68,.2);border-radius:12px;padding:12px 14px;font-size:13px;font-weight:600;color:var(--red);margin-bottom:14px;display:none;align-items:center;gap:8px;}
+.login-error.show{display:flex;}
+
+/* ══════════════════════════ TOPBAR ══════════════════════════ */
+.topbar{background:var(--blue-700);padding:14px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;box-shadow:0 2px 16px rgba(26,86,219,.25);padding-top:max(14px,env(safe-area-inset-top));}
+.back-btn{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.15);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s;}
+.back-btn:hover{background:rgba(255,255,255,.25);}
+.topbar-info{flex:1;}
+.topbar-info h2{color:#fff;font-size:17px;font-weight:800;}
+.topbar-info p{color:rgba(255,255,255,.65);font-size:12px;margin-top:1px;}
+.topbar-actions{display:flex;align-items:center;gap:8px;}
+.notif-btn{width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.12);color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;}
+.notif-badge{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid var(--blue-700);}
+.avatar-btn{width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;}
+
+/* ══════════════════════════ SCROLL ══════════════════════════ */
+.scroll-content{flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch;}
+.scroll-content::-webkit-scrollbar{display:none;}
+
+/* ══════════════════════════ DRIVER ══════════════════════════ */
+.driver-hero{background:linear-gradient(135deg,var(--blue-700),var(--blue-900));border-radius:var(--radius);padding:22px;margin-bottom:16px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:16px;}
+.driver-hero-avatar{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:26px;border:3px solid rgba(255,255,255,.2);flex-shrink:0;}
+.driver-hero-info h3{color:#fff;font-size:19px;font-weight:800;}
+.driver-hero-info p{color:rgba(255,255,255,.65);font-size:13px;margin-top:3px;}
+.driver-hero-badges{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.hero-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.15);backdrop-filter:blur(4px);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.1);}
+
+/* ══════════════════════════ STEPPER ══════════════════════════ */
+.sec-title{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+.stepper{background:var(--white);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:var(--shadow);}
+.stepper-track{display:flex;align-items:flex-start;}
+.step-item{flex:1;display:flex;flex-direction:column;align-items:center;position:relative;}
+.step-item:not(:last-child)::after{content:'';position:absolute;top:18px;left:50%;width:100%;height:3px;background:var(--gray-200);z-index:0;transition:background .4s;}
+.step-item.done:not(:last-child)::after{background:var(--green);}
+.step-item.active-step:not(:last-child)::after{background:linear-gradient(90deg,var(--blue-600),var(--gray-200));}
+.step-circle{width:36px;height:36px;border-radius:50%;border:3px solid var(--gray-200);background:var(--white);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--gray-400);position:relative;z-index:1;transition:all .3s;}
+.step-item.done .step-circle{background:var(--green);border-color:var(--green);color:#fff;}
+.step-item.active-step .step-circle{background:var(--blue-700);border-color:var(--blue-700);color:#fff;box-shadow:0 0 0 6px rgba(26,86,219,.15);}
+.step-lbl{font-size:10px;font-weight:700;color:var(--gray-400);margin-top:7px;text-align:center;line-height:1.3;}
+.step-item.done .step-lbl,.step-item.active-step .step-lbl{color:var(--black);}
+.status-text{text-align:center;margin-top:16px;padding:12px;background:var(--blue-100);border-radius:10px;font-size:13px;font-weight:700;color:var(--blue-700);}
+
+/* ══════════════════════════ BUTTONS ══════════════════════════ */
+.action-grid{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+.action-btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:17px;border-radius:16px;border:none;cursor:pointer;font-size:16px;font-weight:800;width:100%;transition:transform .12s,opacity .2s;font-family:inherit;letter-spacing:.2px;}
+.action-btn:active{transform:scale(.98);}
+.action-btn:disabled{opacity:.38;cursor:not-allowed;}
+.btn-blue{background:var(--blue-700);color:#fff;box-shadow:0 4px 20px rgba(26,86,219,.35);}
+.btn-green{background:var(--green);color:#fff;box-shadow:0 4px 20px rgba(16,185,129,.35);}
+.btn-yellow{background:var(--yellow);color:#fff;box-shadow:0 4px 20px rgba(245,158,11,.35);}
+.btn-red{background:var(--red);color:#fff;box-shadow:0 4px 20px rgba(239,68,68,.35);}
+.btn-ghost{background:var(--gray-100);color:var(--gray-800);box-shadow:none;}
+.btn-outline-red{background:transparent;color:var(--red);border:2px solid var(--red);box-shadow:none;}
+
+/* ══════════════════════════ GPS ══════════════════════════ */
+.gps-card{background:var(--black);border-radius:var(--radius);padding:18px;margin-bottom:16px;position:relative;overflow:hidden;}
+.gps-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(26,86,219,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(26,86,219,.08) 1px,transparent 1px);background-size:24px 24px;}
+.gps-glow{position:absolute;top:-60px;right:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(26,86,219,.3),transparent 70%);}
+.gps-content{position:relative;z-index:1;}
+.gps-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.gps-label{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--blue-400);letter-spacing:.8px;}
+.live-pill{display:flex;align-items:center;gap:5px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;color:var(--green);}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.gps-coords{font-size:15px;font-weight:700;color:#fff;font-family:monospace;letter-spacing:.5px;}
+.gps-address{font-size:12px;color:var(--gray-400);margin-top:6px;line-height:1.5;}
+.gps-footer{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.gps-chip{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.07);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;color:rgba(255,255,255,.7);}
+
+/* ══════════════════════════ DELIVERY CARDS ══════════════════════════ */
+.delivery-card{background:var(--white);border-radius:16px;padding:16px;margin-bottom:10px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px;}
+.delivery-thumb{width:48px;height:48px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:22px;}
+.thumb-green{background:var(--green-light);}
+.thumb-yellow{background:var(--yellow-light);}
+.thumb-blue{background:var(--blue-100);}
+.thumb-red{background:var(--red-light);}
+.delivery-body{flex:1;min-width:0;}
+.delivery-body h4{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.delivery-body p{font-size:12px;color:var(--gray-400);margin-top:3px;}
+.delivery-right{text-align:right;flex-shrink:0;}
+.status-pill{display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.pill-green{background:var(--green-light);color:var(--green);}
+.pill-yellow{background:var(--yellow-light);color:var(--yellow);}
+.pill-blue{background:var(--blue-100);color:var(--blue-700);}
+.pill-red{background:var(--red-light);color:var(--red);}
+.delivery-time{font-size:11px;color:var(--gray-400);margin-top:4px;}
+
+/* ══════════════════════════ STAT GRID ══════════════════════════ */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+.stat-card{background:var(--white);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);}
+.stat-card .s-icon{font-size:26px;margin-bottom:10px;}
+.stat-card .s-val{font-size:28px;font-weight:900;color:var(--black);line-height:1;}
+.stat-card .s-lbl{font-size:11px;font-weight:700;color:var(--gray-400);margin-top:6px;text-transform:uppercase;letter-spacing:.5px;}
+.stat-card .s-delta{font-size:12px;font-weight:700;margin-top:6px;color:var(--gray-400);}
+.stat-card.blue-accent{border-top:3px solid var(--blue-600);}
+.stat-card.green-accent{border-top:3px solid var(--green);}
+.stat-card.yellow-accent{border-top:3px solid var(--yellow);}
+.stat-card.red-accent{border-top:3px solid var(--red);}
+
+/* ══════════════════════════ MAP ══════════════════════════ */
+.map-container{background:var(--black);border-radius:var(--radius);height:220px;margin-bottom:16px;position:relative;overflow:hidden;box-shadow:var(--shadow-lg);}
+.map-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(26,86,219,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(26,86,219,.1) 1px,transparent 1px),linear-gradient(rgba(26,86,219,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(26,86,219,.05) 1px,transparent 1px);background-size:40px 40px,40px 40px,8px 8px,8px 8px;}
+.map-road-h{position:absolute;background:rgba(26,86,219,.2);left:0;right:0;height:12px;border-radius:2px;}
+.map-road-v{position:absolute;background:rgba(26,86,219,.2);top:0;bottom:0;width:12px;border-radius:2px;}
+.map-pin{position:absolute;font-size:28px;transform:translate(-50%,-100%);filter:drop-shadow(0 4px 8px rgba(0,0,0,.4));animation:pin-float 3s ease-in-out infinite;}
+@keyframes pin-float{0%,100%{transform:translate(-50%,-100%)}50%{transform:translate(-50%,-115%)}}
+.map-pulse{position:absolute;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:rgba(26,86,219,.2);animation:map-pulse 2s infinite;}
+@keyframes map-pulse{0%{width:10px;height:10px;opacity:.8}100%{width:50px;height:50px;opacity:0}}
+.map-hud{position:absolute;bottom:12px;left:12px;right:12px;background:rgba(15,23,42,.8);backdrop-filter:blur(12px);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border:1px solid rgba(255,255,255,.08);}
+.map-hud span{font-size:12px;font-weight:700;color:#fff;}
+.map-hud-right{display:flex;gap:12px;}
+.map-stat .mv{font-size:14px;font-weight:800;color:#fff;}
+.map-stat .ml{font-size:10px;color:var(--gray-400);margin-top:1px;}
+
+/* ══════════════════════════ DRIVER LIST ══════════════════════════ */
+.driver-row{background:var(--white);border-radius:16px;padding:16px;margin-bottom:10px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px;}
+.driver-av{width:50px;height:50px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:22px;border:3px solid var(--blue-100);background:var(--gray-100);}
+.driver-details{flex:1;}
+.driver-details h4{font-size:14px;font-weight:800;}
+.driver-details p{font-size:12px;color:var(--gray-400);margin-top:3px;}
+.driver-meta{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+.meta-chip{display:inline-flex;align-items:center;gap:4px;background:var(--gray-100);border-radius:8px;padding:3px 8px;font-size:11px;font-weight:600;color:var(--gray-700);}
+.driver-status-col{text-align:right;flex-shrink:0;}
+.online-badge{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;}
+.online-badge.on{color:var(--green);}
+.online-badge.off{color:var(--gray-400);}
+.o-dot{width:8px;height:8px;border-radius:50%;}
+.o-dot.on{background:var(--green);animation:blink 1.5s infinite;}
+.o-dot.off{background:var(--gray-400);}
+
+/* ══════════════════════════ TABS ══════════════════════════ */
+.tab-bar{display:flex;background:var(--gray-100);border-radius:14px;padding:4px;margin-bottom:14px;}
+.tab-btn{flex:1;padding:10px 8px;border-radius:10px;border:none;background:transparent;font-size:13px;font-weight:700;color:var(--gray-500);cursor:pointer;transition:all .2s;font-family:inherit;}
+.tab-btn.on{background:var(--white);color:var(--blue-700);box-shadow:var(--shadow);}
+
+/* ══════════════════════════ CHART ══════════════════════════ */
+.chart-card{background:var(--white);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:var(--shadow);}
+.chart-card h4{font-size:14px;font-weight:800;color:var(--gray-800);margin-bottom:16px;}
+.chart-wrap{height:180px;position:relative;}
+
+/* ══════════════════════════ MODAL ══════════════════════════ */
+.overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:900;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);}
+.overlay.open{display:flex;}
+.modal-sheet{background:var(--white);border-radius:28px 28px 0 0;width:100%;max-width:480px;animation:slide-up .3s cubic-bezier(.22,1,.36,1);max-height:90vh;display:flex;flex-direction:column;}
+@keyframes slide-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:44px;height:5px;background:var(--gray-200);border-radius:3px;margin:16px auto 0;}
+.modal-body{padding:20px 24px 36px;overflow-y:auto;}
+.modal-title{font-size:20px;font-weight:900;margin-bottom:20px;color:var(--black);}
+select.form-input{cursor:pointer;}
+.modal-row{display:flex;gap:10px;}
+.modal-row .form-group{flex:1;}
+.modal-footer{display:flex;gap:10px;margin-top:4px;}
+.modal-footer .action-btn{margin-bottom:0;flex:1;}
+
+/* ══════════════════════════ PROFILE MODAL ══════════════════════════ */
+.profile-header{text-align:center;padding:24px 0 20px;}
+.profile-avatar{width:80px;height:80px;border-radius:50%;background:var(--blue-100);display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 14px;border:3px solid var(--blue-200);}
+.profile-header h3{font-size:20px;font-weight:900;color:var(--black);}
+.profile-header p{font-size:13px;color:var(--gray-500);margin-top:4px;}
+.profile-role-badge{display:inline-flex;align-items:center;gap:6px;background:var(--blue-100);border-radius:20px;padding:5px 14px;font-size:12px;font-weight:700;color:var(--blue-700);margin-top:10px;}
+
+/* ══════════════════════════ BOTTOM NAV ══════════════════════════ */
+.bottom-nav{background:var(--white);border-top:1px solid var(--gray-200);display:flex;flex-shrink:0;padding-bottom:max(8px,env(safe-area-inset-bottom));}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 0 8px;border:none;background:transparent;cursor:pointer;font-size:10px;font-weight:700;color:var(--gray-400);transition:color .2s;font-family:inherit;}
+.nav-btn.on{color:var(--blue-700);}
+.nav-btn .ni{font-size:22px;margin-bottom:1px;transition:transform .2s;}
+.nav-btn.on .ni{transform:scale(1.15);}
+
+/* ══════════════════════════ TOAST ══════════════════════════ */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--black);color:#fff;padding:13px 22px;border-radius:14px;font-size:14px;font-weight:700;z-index:1000;box-shadow:0 8px 32px rgba(0,0,0,.3);opacity:0;transition:all .3s;display:flex;align-items:center;gap:8px;white-space:nowrap;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ══════════════════════════ EMPTY STATE ══════════════════════════ */
+.empty-state{text-align:center;padding:40px 20px;}
+.empty-state .e-icon{font-size:48px;margin-bottom:14px;}
+.empty-state p{color:var(--gray-400);font-size:14px;font-weight:600;}
+
+/* ══════════════════════════ FIREBASE BANNER ══════════════════════════ */
+.config-banner{
+  background:linear-gradient(135deg,#7c3aed,#4f46e5);
+  border-radius:16px;padding:18px;margin-bottom:16px;
+  border:1px solid rgba(124,58,237,.3);
+}
+.config-banner h4{color:#fff;font-size:14px;font-weight:800;margin-bottom:8px;}
+.config-banner p{color:rgba(255,255,255,.8);font-size:12px;line-height:1.6;}
+.config-banner code{background:rgba(0,0,0,.3);border-radius:6px;padding:2px 7px;font-family:monospace;font-size:11px;color:#e9d5ff;}
+
+/* ══════════════════════════ SPINNER ══════════════════════════ */
+.spin-small{display:inline-block;width:18px;height:18px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ══════════════════════════ LOADING OVERLAY ══════════════════════════ */
+#loading-overlay{position:fixed;inset:0;background:var(--blue-700);z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .4s;}
+#loading-overlay.hide{opacity:0;pointer-events:none;}
+#loading-overlay .lo-icon{font-size:52px;}
+#loading-overlay .lo-spin{width:40px;height:40px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;}
+#loading-overlay p{color:rgba(255,255,255,.7);font-size:14px;font-weight:600;}
+</style>
+</head>
+<body>
+
+<!-- ░░ LOADING OVERLAY ░░ -->
+<div id="loading-overlay">
+  <div class="lo-icon">🚚</div>
+  <div class="lo-spin"></div>
+  <p>Conectando ao Firebase...</p>
+</div>
+
+<!-- ══════════════ SPLASH ══════════════ -->
+<div id="screen-splash" class="screen">
+  <div class="splash-logo">
+    <div class="splash-ring" style="position:relative;">
+      🚚
+      <div class="spin-ring"></div>
+    </div>
+    <h1>HMB <span>Track</span></h1>
+    <p>Sistema Inteligente de Logística</p>
+  </div>
+</div>
+
+<!-- ══════════════ HOME ══════════════ -->
+<div id="screen-home" class="screen">
+  <div class="home-top">
+    <div class="home-logo-ring">🚚</div>
+    <h1>HMB <span>Track</span></h1>
+    <p>Sistema Inteligente de Logística</p>
+  </div>
+  <div class="home-cards">
+    <button class="btn-role driver" onclick="selectRole('driver')">
+      <div class="btn-role-inner">
+        <div class="role-icon">🧑‍✈️</div>
+        <div class="role-text">
+          <strong>Sou Motorista</strong>
+          <span>Gerenciar rotas e entregas</span>
+        </div>
+        <span class="role-arrow">›</span>
+      </div>
+    </button>
+    <button class="btn-role admin" onclick="selectRole('admin')">
+      <div class="btn-role-inner">
+        <div class="role-icon">👨‍💼</div>
+        <div class="role-text">
+          <strong>Sou Administrador</strong>
+          <span>Painel de controle e gestão</span>
+        </div>
+        <span class="role-arrow" style="color:#fff">›</span>
+      </div>
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="screen-login" class="screen">
+  <div class="login-wrap">
+    <button class="login-back" onclick="goTo('screen-home')">‹ &nbsp;Voltar</button>
+    <div class="login-header">
+      <div class="login-role-chip" id="login-role-chip">🧑‍✈️ Motorista</div>
+      <h2 id="login-title">Bem-vindo de volta</h2>
+      <p id="login-sub">Faça login para acessar seu painel</p>
+    </div>
+    <div class="login-card">
+      <div class="login-tabs">
+        <button class="login-tab on" id="tab-login" onclick="loginTab('login')">Entrar</button>
+        <button class="login-tab" id="tab-register" onclick="loginTab('register')">Criar Conta</button>
+      </div>
+
+      <div id="login-error" class="login-error">⚠️ <span id="login-error-msg"></span></div>
+
+      <!-- LOGIN FORM -->
+      <div id="form-login">
+        <div class="form-group">
+          <label class="form-label">E-mail</label>
+          <input class="form-input" id="l-email" type="email" placeholder="seu@email.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Senha</label>
+          <div class="password-wrap">
+            <input class="form-input" id="l-pass" type="password" placeholder="••••••••" autocomplete="current-password">
+            <button class="eye-btn" onclick="togglePass('l-pass',this)">👁</button>
+          </div>
+        </div>
+        <button class="action-btn btn-blue" id="btn-login" onclick="doLogin()" style="margin-top:4px;">
+          Entrar
+        </button>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="form-register" style="display:none;">
+        <div class="form-group">
+          <label class="form-label">Nome Completo</label>
+          <input class="form-input" id="r-name" type="text" placeholder="Seu nome completo" autocomplete="name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">E-mail</label>
+          <input class="form-input" id="r-email" type="email" placeholder="seu@email.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Senha</label>
+          <div class="password-wrap">
+            <input class="form-input" id="r-pass" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+            <button class="eye-btn" onclick="togglePass('r-pass',this)">👁</button>
+          </div>
+        </div>
+        <div id="r-vehicle-group" class="form-group">
+          <label class="form-label">Veículo e Placa</label>
+          <input class="form-input" id="r-vehicle" type="text" placeholder="ex: Fiat Strada – ABC-1234">
+        </div>
+        <button class="action-btn btn-blue" id="btn-register" onclick="doRegister()" style="margin-top:4px;">
+          Criar Conta
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ DRIVER ══════════════ -->
+<div id="screen-driver" class="screen">
+  <div class="topbar">
+    <div class="topbar-info">
+      <h2 id="d-topbar-name">Painel do Motorista</h2>
+      <p id="driver-date"></p>
+    </div>
+    <div class="topbar-actions">
+      <div class="live-pill"><div class="live-dot"></div>GPS</div>
+      <button class="avatar-btn" onclick="openModal('modal-profile')">👤</button>
+    </div>
+  </div>
+  <div class="scroll-content" id="driver-scroll">
+
+    <div class="driver-hero">
+      <div class="driver-hero-avatar">🧑‍✈️</div>
+      <div class="driver-hero-info">
+        <h3 id="d-name">Motorista</h3>
+        <p id="d-vehicle">🚗 Veículo não informado</p>
+        <div class="driver-hero-badges">
+          <span class="hero-badge" id="d-deliveries-today">📦 0 hoje</span>
+          <span class="hero-badge" id="d-status-badge">🟢 Online</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title">Status da Entrega</div>
+    <div class="stepper">
+      <div class="stepper-track" id="stepper">
+        <div class="step-item done" id="step-0"><div class="step-circle">✓</div><div class="step-lbl">Aceito</div></div>
+        <div class="step-item active-step" id="step-1"><div class="step-circle">2</div><div class="step-lbl">Em Rota</div></div>
+        <div class="step-item" id="step-2"><div class="step-circle">3</div><div class="step-lbl">No Cliente</div></div>
+        <div class="step-item" id="step-3"><div class="step-circle">4</div><div class="step-lbl">Entregue</div></div>
+      </div>
+      <div class="status-text" id="status-text">🔵 Aguardando início da rota</div>
+    </div>
+
+    <div class="sec-title">Ações</div>
+    <div class="action-grid">
+      <button class="action-btn btn-blue" id="btn-start" onclick="driverAction('start')">🚀 &nbsp;Iniciar Rota</button>
+      <button class="action-btn btn-yellow" id="btn-arrive" onclick="driverAction('arrive')" disabled>📍 &nbsp;Cheguei no Cliente</button>
+      <button class="action-btn btn-green" id="btn-finish" onclick="driverAction('finish')" disabled>✅ &nbsp;Finalizar Entrega</button>
+    </div>
+
+    <div class="sec-title">Localização em Tempo Real</div>
+    <div class="gps-card">
+      <div class="gps-bg"></div><div class="gps-glow"></div>
+      <div class="gps-content">
+        <div class="gps-top">
+          <div class="gps-label">📡 GPS ATIVO</div>
+          <div class="live-pill"><div class="live-dot"></div>AO VIVO</div>
+        </div>
+        <div class="gps-coords" id="gps-coords">Obtendo localização...</div>
+        <div class="gps-address" id="gps-address">📍 Aguardando sinal GPS...</div>
+        <div class="gps-footer">
+          <div class="gps-chip">🎯 <span id="gps-acc">--</span>m precisão</div>
+          <div class="gps-chip">🧭 <span id="gps-spd">0</span> km/h</div>
+          <div class="gps-chip" id="gps-time">⏱ --:--</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title">Histórico de Entregas</div>
+    <div id="driver-history"></div>
+  </div>
+  <div class="bottom-nav">
+    <button class="nav-btn on" onclick="driverNavTab(this,'home')"><span class="ni">🏠</span>Início</button>
+    <button class="nav-btn" onclick="driverNavTab(this,'map')"><span class="ni">🗺️</span>Mapa</button>
+    <button class="nav-btn" onclick="driverNavTab(this,'history')"><span class="ni">📋</span>Histórico</button>
+    <button class="nav-btn" onclick="openModal('modal-profile')"><span class="ni">👤</span>Perfil</button>
+  </div>
+</div>
+
+<!-- ══════════════ ADMIN ══════════════ -->
+<div id="screen-admin" class="screen">
+  <div class="topbar">
+    <div class="topbar-info">
+      <h2>Painel Admin</h2>
+      <p id="admin-date"></p>
+    </div>
+    <div class="topbar-actions">
+      <button class="notif-btn" onclick="showToast('📬 Sem novas notificações')">🔔</button>
+      <button class="avatar-btn" onclick="openModal('modal-profile')">👤</button>
+    </div>
+  </div>
+  <div class="scroll-content" id="admin-scroll">
+
+    <!-- Config Banner -->
+    <div class="config-banner" id="config-banner" style="display:none;">
+      <h4>🔥 Configure o Firebase</h4>
+      <p>Edite <code>web/firebase-config.js</code> com as credenciais do <strong>Firebase Console</strong> (Configurações → Seus apps → Web). Veja também <code>FIREBASE_SETUP.md</code> na pasta do projeto.</p>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card blue-accent"><div class="s-icon">📦</div><div class="s-val" id="a-total">0</div><div class="s-lbl">Total Hoje</div><div class="s-delta">Sem dados ainda</div></div>
+      <div class="stat-card green-accent"><div class="s-icon">✅</div><div class="s-val" id="a-done">0</div><div class="s-lbl">Concluídas</div><div class="s-delta">Sem dados ainda</div></div>
+      <div class="stat-card yellow-accent"><div class="s-icon">🔄</div><div class="s-val" id="a-transit">0</div><div class="s-lbl">Em Trânsito</div><div class="s-delta">Sem dados ainda</div></div>
+      <div class="stat-card red-accent"><div class="s-icon">⏳</div><div class="s-val" id="a-pending">0</div><div class="s-lbl">Pendentes</div><div class="s-delta">Sem dados ainda</div></div>
+    </div>
+
+    <div class="chart-card">
+      <h4>📊 Entregas — Últimos 7 Dias</h4>
+      <div class="chart-wrap"><canvas id="chart-week"></canvas></div>
+    </div>
+
+    <div class="sec-title">Motoristas em Tempo Real</div>
+    <div class="map-container">
+      <div class="map-bg"></div>
+      <div class="map-road-h" style="top:40%;"></div>
+      <div class="map-road-h" style="top:65%;"></div>
+      <div class="map-road-v" style="left:30%;"></div>
+      <div class="map-road-v" style="left:65%;"></div>
+      <div id="map-pins"></div>
+      <div class="map-hud">
+        <div style="display:flex;align-items:center;gap:8px;"><div class="live-dot"></div><span id="map-active-count">0 motoristas ativos</span></div>
+        <div class="map-hud-right"><div class="map-stat"><div class="mv" id="map-avg-del">0</div><div class="ml">Entregas</div></div></div>
+      </div>
+    </div>
+
+    <button class="action-btn btn-blue" onclick="openModal('modal-new')" style="margin-bottom:16px;">➕ &nbsp;Nova Entrega</button>
+
+    <div class="tab-bar">
+      <button class="tab-btn on" id="tab-drivers" onclick="adminTab('drivers')">🧑‍✈️ Motoristas</button>
+      <button class="tab-btn" id="tab-deliveries" onclick="adminTab('deliveries')">📦 Entregas</button>
+      <button class="tab-btn" id="tab-reports" onclick="adminTab('reports')">📈 Relatórios</button>
+    </div>
+    <div id="admin-tab-content"></div>
+  </div>
+</div>
+
+<!-- ══════════════ MODALS ══════════════ -->
+
+<!-- New Delivery -->
+<div class="overlay" id="modal-new" onclick="closeModalOutside(event,'modal-new')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-body">
+      <div class="modal-title">➕ Nova Entrega</div>
+      <div class="form-group"><label class="form-label">Destinatário</label><input class="form-input" id="f-name" type="text" placeholder="Nome completo do cliente"></div>
+      <div class="form-group"><label class="form-label">Endereço de Entrega</label><input class="form-input" id="f-addr" type="text" placeholder="Rua, número, bairro, cidade"></div>
+      <div class="modal-row">
+        <div class="form-group">
+          <label class="form-label">Motorista</label>
+          <select class="form-input" id="f-driver"><option value="">Selecionar motorista</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Prioridade</label>
+          <select class="form-input" id="f-priority"><option>Normal</option><option>Urgente</option><option>Agendado</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Observações</label><input class="form-input" id="f-obs" type="text" placeholder="Frágil, deixar na portaria..."></div>
+      <div class="modal-footer">
+        <button class="action-btn btn-ghost" onclick="closeModal('modal-new')" style="flex:.7;margin-bottom:0;">Cancelar</button>
+        <button class="action-btn btn-blue" onclick="createDelivery()" style="flex:1.3;margin-bottom:0;">✅ Criar Entrega</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Status Modal -->
+<div class="overlay" id="modal-status" onclick="closeModalOutside(event,'modal-status')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-body">
+      <div class="modal-title">🔄 Alterar Status</div>
+      <div class="form-group"><label class="form-label">Entrega</label><input class="form-input" id="s-delivery" type="text" readonly style="background:var(--gray-100);"></div>
+      <div class="form-group">
+        <label class="form-label">Novo Status</label>
+        <select class="form-input" id="s-status">
+          <option value="pending">⏳ Pendente</option>
+          <option value="transit">🔄 Em Trânsito</option>
+          <option value="done">✅ Concluída</option>
+          <option value="cancelled">❌ Cancelada</option>
+        </select>
+      </div>
+      <div class="modal-footer">
+        <button class="action-btn btn-ghost" onclick="closeModal('modal-status')" style="flex:.7;margin-bottom:0;">Cancelar</button>
+        <button class="action-btn btn-blue" onclick="updateDeliveryStatus()" style="flex:1.3;margin-bottom:0;">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Profile Modal -->
+<div class="overlay" id="modal-profile" onclick="closeModalOutside(event,'modal-profile')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-body">
+      <div class="profile-header">
+        <div class="profile-avatar" id="p-avatar">👤</div>
+        <h3 id="p-name">–</h3>
+        <p id="p-email">–</p>
+        <div class="profile-role-badge" id="p-role-badge">–</div>
+      </div>
+      <div style="margin-top:4px;">
+        <div class="form-group"><label class="form-label">UID</label><input class="form-input" id="p-uid" readonly style="background:var(--gray-50);font-size:12px;font-family:monospace;"></div>
+      </div>
+      <div class="modal-footer" style="margin-top:16px;">
+        <button class="action-btn btn-outline-red" onclick="doLogout()" style="margin-bottom:0;">🚪 Sair da Conta</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════ SCRIPT ══════════════ -->
+<script>
+// ─────────────────────────────────────────────────────────────
+// APP STATE
+// ─────────────────────────────────────────────────────────────
+const STATE = {
+  user: null,           // Firebase user object
+  profile: null,        // Firestore user doc
+  role: null,           // 'driver' | 'admin'
+  driverStep: 0,
+  gpsWatchId: null,
+  currentDelivery: null,
+  deliveries: [],
+  driverHistory: [],
+  drivers: [],
+  adminCurTab: 'drivers',
+  selectedDeliveryId: null,
+  unsubDeliveries: null,
+  unsubDrivers: null,
+};
+
+// ─────────────────────────────────────────────────────────────
+// FIREBASE HELPERS (wait for SDK)
+// ─────────────────────────────────────────────────────────────
+function waitFirebase(cb){
+  if(window.$firebaseReady) cb();
+  else document.addEventListener('firebase-ready', cb, {once:true});
+}
+
+// ─────────────────────────────────────────────────────────────
+// BOOT
+// ─────────────────────────────────────────────────────────────
+waitFirebase(()=>{
+  const lo = document.getElementById('loading-overlay');
+  const {onAuthStateChanged} = window.$firebase;
+
+  onAuthStateChanged(window.$auth, async user=>{
+    lo.classList.add('hide');
+    setTimeout(()=>lo.style.display='none', 500);
+
+    if(user){
+      STATE.user = user;
+      const profile = await loadProfile(user.uid);
+      if(profile){
+        STATE.profile = profile;
+        STATE.role = profile.role;
+        resumeSession();
+      } else {
+        goTo('screen-home');
+      }
+    } else {
+      goTo('screen-home');
+    }
+  });
+
+  // Detect fake config
+  if(window.$auth.app.options.apiKey === 'SUA_API_KEY'){
+    setTimeout(()=>{
+      const b = document.getElementById('config-banner');
+      if(b) b.style.display='block';
+    }, 500);
+  }
+});
+
+async function loadProfile(uid){
+  try{
+    const {doc, getDoc} = window.$firebase;
+    const snap = await getDoc(doc(window.$db,'users',uid));
+    return snap.exists() ? snap.data() : null;
+  }catch{ return null; }
+}
+
+function resumeSession(){
+  if(STATE.role==='driver') enterDriver();
+  else enterAdmin();
+}
+
+// ─────────────────────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────────────────────
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function selectRole(role){
+  STATE.role = role;
+  const chip = document.getElementById('login-role-chip');
+  const title = document.getElementById('login-title');
+  const sub = document.getElementById('login-sub');
+  const vg = document.getElementById('r-vehicle-group');
+  if(role==='driver'){
+    chip.textContent='🧑‍✈️ Motorista';
+    title.textContent='Bem-vindo, Motorista!';
+    sub.textContent='Entre ou crie sua conta de motorista';
+    if(vg) vg.style.display='block';
+  } else {
+    chip.textContent='👨‍💼 Administrador';
+    title.textContent='Painel do Administrador';
+    sub.textContent='Acesso restrito — conta admin';
+    if(vg) vg.style.display='none';
+  }
+  loginTab('login');
+  goTo('screen-login');
+}
+
+function loginTab(tab){
+  document.getElementById('tab-login').classList.toggle('on', tab==='login');
+  document.getElementById('tab-register').classList.toggle('on', tab==='register');
+  document.getElementById('form-login').style.display = tab==='login' ? 'block' : 'none';
+  document.getElementById('form-register').style.display = tab==='register' ? 'block' : 'none';
+  hideLoginError();
+}
+
+// ─────────────────────────────────────────────────────────────
+// AUTH
+// ─────────────────────────────────────────────────────────────
+function togglePass(id, btn){
+  const el = document.getElementById(id);
+  if(el.type==='password'){ el.type='text'; btn.textContent='🙈'; }
+  else { el.type='password'; btn.textContent='👁'; }
+}
+
+function showLoginError(msg){
+  const el = document.getElementById('login-error');
+  document.getElementById('login-error-msg').textContent = msg;
+  el.classList.add('show');
+}
+function hideLoginError(){
+  document.getElementById('login-error').classList.remove('show');
+}
+
+function setBtnLoading(id, loading){
+  const btn = document.getElementById(id);
+  if(!btn) return;
+  btn.disabled = loading;
+  btn.innerHTML = loading ? '<div class="spin-small"></div> Aguarde...' : (id==='btn-login' ? 'Entrar' : 'Criar Conta');
+}
+
+async function doLogin(){
+  hideLoginError();
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value;
+  if(!email || !pass){ showLoginError('Preencha e-mail e senha.'); return; }
+
+  setBtnLoading('btn-login', true);
+  try{
+    const {signInWithEmailAndPassword} = window.$firebase;
+    const cred = await signInWithEmailAndPassword(window.$auth, email, pass);
+    const profile = await loadProfile(cred.user.uid);
+    if(!profile){ showLoginError('Perfil não encontrado. Contate o administrador.'); return; }
+    if(profile.role !== STATE.role){
+      showLoginError(`Esta conta é do tipo "${profile.role === 'driver' ? 'Motorista' : 'Administrador'}". Volte e selecione o perfil correto.`);
+      await window.$firebase.signOut(window.$auth);
+      return;
+    }
+    STATE.user = cred.user;
+    STATE.profile = profile;
+    resumeSession();
+  } catch(e){
+    showLoginError(firebaseErrorMsg(e.code));
+  } finally {
+    setBtnLoading('btn-login', false);
+  }
+}
+
+async function doRegister(){
+  hideLoginError();
+  const name    = document.getElementById('r-name').value.trim();
+  const email   = document.getElementById('r-email').value.trim();
+  const pass    = document.getElementById('r-pass').value;
+  const vehicle = document.getElementById('r-vehicle')?.value.trim() || '';
+  if(!name || !email || !pass){ showLoginError('Preencha todos os campos.'); return; }
+  if(pass.length < 6){ showLoginError('Senha deve ter pelo menos 6 caracteres.'); return; }
+
+  setBtnLoading('btn-register', true);
+  try{
+    const {createUserWithEmailAndPassword, updateProfile, doc, setDoc, serverTimestamp} = window.$firebase;
+    const cred = await createUserWithEmailAndPassword(window.$auth, email, pass);
+    await updateProfile(cred.user, {displayName: name});
+    const profile = {
+      uid: cred.user.uid, name, email,
+      role: STATE.role, vehicle,
+      deliveriesToday: 0, totalDeliveries: 0,
+      online: true, createdAt: serverTimestamp()
+    };
+    await setDoc(doc(window.$db,'users',cred.user.uid), profile);
+    STATE.user = cred.user;
+    STATE.profile = profile;
+    showToast('✅ Conta criada com sucesso!');
+    resumeSession();
+  } catch(e){
+    showLoginError(firebaseErrorMsg(e.code));
+  } finally {
+    setBtnLoading('btn-register', false);
+  }
+}
+
+async function doLogout(){
+  closeModal('modal-profile');
+  if(STATE.unsubDeliveries) STATE.unsubDeliveries();
+  if(STATE.unsubDrivers) STATE.unsubDrivers();
+  if(STATE.gpsWatchId) navigator.geolocation.clearWatch(STATE.gpsWatchId);
+  await window.$firebase.signOut(window.$auth);
+  STATE.user = STATE.profile = STATE.role = null;
+  STATE.deliveries = []; STATE.drivers = [];
+  goTo('screen-home');
+  showToast('👋 Sessão encerrada');
+}
+
+function firebaseErrorMsg(code){
+  const msgs = {
+    'auth/user-not-found':'Usuário não encontrado.',
+    'auth/wrong-password':'Senha incorreta.',
+    'auth/invalid-email':'E-mail inválido.',
+    'auth/email-already-in-use':'Este e-mail já está cadastrado.',
+    'auth/weak-password':'Senha muito fraca.',
+    'auth/invalid-credential':'E-mail ou senha incorretos.',
+    'auth/too-many-requests':'Muitas tentativas. Tente novamente mais tarde.',
+    'auth/network-request-failed':'Sem conexão. Verifique a internet.',
+  };
+  return msgs[code] || 'Erro: ' + code;
+}
+
+// ─────────────────────────────────────────────────────────────
+// DRIVER SESSION
+// ─────────────────────────────────────────────────────────────
+function enterDriver(){
+  const p = STATE.profile;
+  document.getElementById('d-name').textContent       = p.name || 'Motorista';
+  document.getElementById('d-topbar-name').textContent = p.name ? p.name.split(' ')[0] : 'Motorista';
+  document.getElementById('d-vehicle').textContent    = p.vehicle ? '🚗 ' + p.vehicle : '🚗 Veículo não informado';
+  document.getElementById('d-deliveries-today').textContent = '📦 ' + (p.deliveriesToday||0) + ' hoje';
+  document.getElementById('driver-date').textContent  = fmtDate();
+  goTo('screen-driver');
+  renderDriverHistory();
+  startGPS();
+  setInterval(()=>{ const el=document.getElementById('gps-time'); if(el) el.textContent='⏱ '+fmtTime(); }, 1000);
+  loadDriverHistory();
+}
+
+async function loadDriverHistory(){
+  if(!STATE.user) return;
+  try{
+    const {collection, query, orderBy, getDocs} = window.$firebase;
+    const q = query(
+      collection(window.$db, 'deliveries'),
+      orderBy('updatedAt','desc')
+    );
+    const snap = await getDocs(q);
+    STATE.driverHistory = snap.docs
+      .map(d=>({id:d.id,...d.data()}))
+      .filter(d=>d.driverUid===STATE.user.uid && d.status==='done')
+      .slice(0,20);
+    renderDriverHistory();
+  } catch(e){ /* offline or no data */ }
+}
+
+function renderDriverHistory(){
+  const el = document.getElementById('driver-history');
+  if(!el) return;
+  if(!STATE.driverHistory.length){
+    el.innerHTML=`<div class="empty-state"><div class="e-icon">📋</div><p>Nenhuma entrega realizada ainda.<br>Suas entregas concluídas aparecerão aqui.</p></div>`;
+    return;
+  }
+  el.innerHTML = STATE.driverHistory.map(d=>`
+    <div class="delivery-card">
+      <div class="delivery-thumb thumb-green">✅</div>
+      <div class="delivery-body">
+        <h4>${esc(d.client)}</h4>
+        <p>📍 ${esc(d.addr)}</p>
+      </div>
+      <div class="delivery-right">
+        <span class="status-pill pill-green">Entregue</span>
+        <div class="delivery-time">${d.finishedAt||d.time||'--'}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────────────────────────
+// GPS
+// ─────────────────────────────────────────────────────────────
+function startGPS(){
+  if(!navigator.geolocation){
+    document.getElementById('gps-address').textContent='GPS não disponível neste dispositivo.';
+    return;
+  }
+  STATE.gpsWatchId = navigator.geolocation.watchPosition(pos=>{
+    const {latitude:lat, longitude:lng, accuracy, speed} = pos.coords;
+    document.getElementById('gps-coords').textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    document.getElementById('gps-acc').textContent = Math.round(accuracy);
+    document.getElementById('gps-spd').textContent = speed ? Math.round(speed*3.6) : '0';
+    reverseGeocode(lat, lng);
+    saveDriverLocation(lat, lng);
+  }, ()=>{
+    document.getElementById('gps-coords').textContent='GPS: sem sinal';
+    document.getElementById('gps-address').textContent='📍 Aguardando sinal GPS...';
+  }, {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
+}
+
+let _geocodeTimer;
+function reverseGeocode(lat, lng){
+  clearTimeout(_geocodeTimer);
+  _geocodeTimer = setTimeout(async()=>{
+    try{
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+      const d = await r.json();
+      const addr = d.display_name || 'Localização obtida';
+      document.getElementById('gps-address').textContent = '📍 ' + addr.substring(0,80);
+    } catch {
+      document.getElementById('gps-address').textContent = '📍 Não foi possível obter endereço';
+    }
+  }, 2500);
+}
+
+async function saveDriverLocation(lat, lng){
+  if(!STATE.user) return;
+  try{
+    const {doc, updateDoc, serverTimestamp} = window.$firebase;
+    await updateDoc(doc(window.$db,'users',STATE.user.uid), {
+      lat, lng, online: true, lastSeen: serverTimestamp()
+    });
+  } catch{}
+}
+
+// ─────────────────────────────────────────────────────────────
+// DRIVER ACTIONS
+// ─────────────────────────────────────────────────────────────
+const STEPS = {
+  0:{next:1,enable:['btn-arrive'],disable:['btn-start'],text:'🔵 Em rota — Dirija ao cliente',badge:'🔵 Em Rota'},
+  1:{next:2,enable:['btn-finish'],disable:['btn-arrive'],text:'🟡 No cliente — Aguardando confirmação',badge:'🟡 No Cliente'},
+  2:{next:3,enable:[],disable:['btn-finish'],text:'✅ Entrega concluída com sucesso!',badge:'🟢 Livre'},
+};
+
+function driverAction(act){
+  const map = {start:0, arrive:1, finish:2};
+  const cfg = STEPS[map[act]];
+  if(!cfg) return;
+  STATE.driverStep = cfg.next;
+  for(let i=0; i<=cfg.next; i++){
+    const s = document.getElementById('step-'+i);
+    if(s) s.className='step-item '+(i<cfg.next?'done':i===cfg.next?'active-step':'');
+  }
+  document.getElementById('status-text').textContent = cfg.text;
+  cfg.enable.forEach(b=>{const el=document.getElementById(b);if(el)el.disabled=false;});
+  cfg.disable.forEach(b=>{const el=document.getElementById(b);if(el)el.disabled=true;});
+  document.getElementById('d-status-badge').textContent = cfg.badge;
+  showToast(cfg.text);
+
+  if(act==='finish'){
+    recordDeliveryFinish();
+    setTimeout(()=>{
+      STATE.driverStep=0;
+      ['step-0','step-1','step-2','step-3'].forEach((id,i)=>{
+        const el=document.getElementById(id);
+        if(el) el.className='step-item '+(i===0?'done':i===1?'active-step':'');
+      });
+      document.getElementById('status-text').textContent='🔵 Aguardando início da rota';
+      document.getElementById('btn-start').disabled=false;
+      document.getElementById('btn-arrive').disabled=true;
+      document.getElementById('btn-finish').disabled=true;
+      document.getElementById('d-status-badge').textContent='🟢 Online';
+      showToast('🎉 Pronto para nova entrega!');
+    }, 3000);
+  }
+}
+
+async function recordDeliveryFinish(){
+  if(!STATE.user) return;
+  const today = fmtTime();
+  const prev = parseInt(document.getElementById('d-deliveries-today').textContent.match(/\d+/)[0])||0;
+  document.getElementById('d-deliveries-today').textContent = '📦 '+(prev+1)+' hoje';
+  try{
+    const {doc, updateDoc, serverTimestamp} = window.$firebase;
+    await updateDoc(doc(window.$db,'users',STATE.user.uid), {
+      deliveriesToday: prev+1,
+      totalDeliveries: (STATE.profile.totalDeliveries||0)+1
+    });
+    STATE.profile.deliveriesToday = prev+1;
+  } catch{}
+  loadDriverHistory();
+}
+
+function driverNavTab(btn, tab){
+  document.querySelectorAll('#screen-driver .nav-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  const sc = document.getElementById('driver-scroll');
+  if(tab==='history') sc.scrollTo({top:sc.scrollHeight, behavior:'smooth'});
+  else if(tab==='home') sc.scrollTo({top:0, behavior:'smooth'});
+  else if(tab==='map') document.querySelector('.gps-card')?.scrollIntoView({behavior:'smooth'});
+}
+
+// ─────────────────────────────────────────────────────────────
+// ADMIN SESSION
+// ─────────────────────────────────────────────────────────────
+let chartInstance = null;
+
+function enterAdmin(){
+  document.getElementById('admin-date').textContent = fmtDate();
+  goTo('screen-admin');
+  setTimeout(initAdminChart, 120);
+  adminTab('drivers');
+  subscribeDeliveries();
+  subscribeDrivers();
+}
+
+function subscribeDeliveries(){
+  if(STATE.unsubDeliveries) STATE.unsubDeliveries();
+  const {collection, query, orderBy, onSnapshot} = window.$firebase;
+  const q = query(collection(window.$db,'deliveries'), orderBy('createdAt','desc'));
+  STATE.unsubDeliveries = onSnapshot(q, snap=>{
+    STATE.deliveries = snap.docs.map(d=>({id:d.id,...d.data()}));
+    updateAdminCounters();
+    if(STATE.adminCurTab==='deliveries') renderAdminTab('deliveries');
+    if(STATE.adminCurTab==='reports') renderAdminTab('reports');
+    updateDriverSelect();
+    updateAdminChart();
+  }, ()=>{});
+}
+
+function subscribeDrivers(){
+  if(STATE.unsubDrivers) STATE.unsubDrivers();
+  const {collection, query, onSnapshot} = window.$firebase;
+  const q = query(collection(window.$db,'users'));
+  STATE.unsubDrivers = onSnapshot(q, snap=>{
+    STATE.drivers = snap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role==='driver');
+    if(STATE.adminCurTab==='drivers') renderAdminTab('drivers');
+    updateDriverSelect();
+    updateMapPins();
+    document.getElementById('map-active-count').textContent =
+      STATE.drivers.filter(d=>d.online).length + ' motoristas ativos';
+    document.getElementById('map-avg-del').textContent =
+      STATE.deliveries.length;
+  }, ()=>{});
+}
+
+function updateDriverSelect(){
+  const sel = document.getElementById('f-driver');
+  if(!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Selecionar motorista</option>' +
+    STATE.drivers.map(d=>`<option value="${esc(d.uid||d.id)}">${esc(d.name)}</option>`).join('');
+  sel.value = cur;
+}
+
+function updateMapPins(){
+  const container = document.getElementById('map-pins');
+  if(!container) return;
+  const onlineDrivers = STATE.drivers.filter(d=>d.online && d.lat);
+  if(!onlineDrivers.length){
+    container.innerHTML='';
+    return;
+  }
+  // Distribute pins visually (real map would use lat/lng → pixel)
+  const positions = [{left:'35%',top:'42%'},{left:'68%',top:'67%'},{left:'55%',top:'30%'},{left:'25%',top:'60%'}];
+  container.innerHTML = onlineDrivers.slice(0,4).map((d,i)=>{
+    const p = positions[i]||{left:'50%',top:'50%'};
+    return `<div class="map-pulse" style="left:${p.left};top:${p.top};animation-delay:${i*0.4}s;"></div>
+            <div class="map-pin" style="left:${p.left};top:${p.top};animation-delay:${i*0.6}s;" title="${esc(d.name)}">📍</div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────────────────────
+// ADMIN TAB RENDERING
+// ─────────────────────────────────────────────────────────────
+function adminTab(tab){
+  STATE.adminCurTab = tab;
+  ['drivers','deliveries','reports'].forEach(t=>{
+    document.getElementById('tab-'+t)?.classList.toggle('on', t===tab);
+  });
+  renderAdminTab(tab);
+}
+
+function renderAdminTab(tab){
+  const el = document.getElementById('admin-tab-content');
+  if(!el) return;
+  if(tab==='drivers')    el.innerHTML = renderDrivers();
+  else if(tab==='deliveries') el.innerHTML = renderDeliveries();
+  else el.innerHTML = renderReports();
+}
+
+function renderDrivers(){
+  if(!STATE.drivers.length)
+    return `<div class="empty-state"><div class="e-icon">🧑‍✈️</div><p>Nenhum motorista cadastrado ainda.<br>Motoristas aparecem aqui ao criarem conta.</p></div>`;
+  return STATE.drivers.map(d=>`
+    <div class="driver-row">
+      <div class="driver-av">🧑‍✈️</div>
+      <div class="driver-details">
+        <h4>${esc(d.name)}</h4>
+        <p>${d.vehicle ? '🚗 '+esc(d.vehicle) : '🚗 Veículo não informado'}</p>
+        <div class="driver-meta">
+          <span class="meta-chip">📦 ${d.deliveriesToday||0} hoje</span>
+          <span class="meta-chip">📊 ${d.totalDeliveries||0} total</span>
+          ${d.lat ? `<span class="meta-chip">📍 GPS ativo</span>` : ''}
+        </div>
+      </div>
+      <div class="driver-status-col">
+        <div class="online-badge ${d.online?'on':'off'}">
+          <div class="o-dot ${d.online?'on':'off'}"></div>
+          ${d.online?'Online':'Offline'}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderDeliveries(){
+  if(!STATE.deliveries.length)
+    return `<div class="empty-state"><div class="e-icon">📦</div><p>Nenhuma entrega cadastrada ainda.<br>Clique em "+ Nova Entrega" para começar.</p></div>`;
+  const cfg={
+    done:{icon:'✅',thumb:'thumb-green',pill:'pill-green',label:'Concluída'},
+    transit:{icon:'🔄',thumb:'thumb-blue',pill:'pill-blue',label:'Em Trânsito'},
+    pending:{icon:'⏳',thumb:'thumb-yellow',pill:'pill-yellow',label:'Pendente'},
+    cancelled:{icon:'❌',thumb:'thumb-red',pill:'pill-red',label:'Cancelada'},
+  };
+  return STATE.deliveries.map(d=>{
+    const c = cfg[d.status]||cfg.pending;
+    const dName = STATE.drivers.find(dr=>(dr.uid||dr.id)===d.driverUid)?.name || d.driver || 'Não atribuído';
+    return `
+    <div class="delivery-card" style="cursor:pointer;" onclick="openStatusModal('${d.id}')">
+      <div class="delivery-thumb ${c.thumb}">${c.icon}</div>
+      <div class="delivery-body">
+        <h4>${esc(d.client)}</h4>
+        <p>📍 ${esc(d.addr)}</p>
+        <p style="margin-top:5px;">🧑‍✈️ ${esc(dName)} &nbsp;·&nbsp; 🏷️ ${esc(d.priority||'Normal')}</p>
+      </div>
+      <div class="delivery-right">
+        <span class="status-pill ${c.pill}">${c.label}</span>
+        <div class="delivery-time">${d.time||'--'}</div>
+        <div style="font-size:11px;color:var(--blue-600);margin-top:4px;font-weight:700;">Editar ›</div>
+      </div>
+    </div>`}).join('');
+}
+
+function renderReports(){
+  const total = STATE.deliveries.length;
+  const done = STATE.deliveries.filter(x=>x.status==='done').length;
+  const transit = STATE.deliveries.filter(x=>x.status==='transit').length;
+  const pending = STATE.deliveries.filter(x=>x.status==='pending').length;
+  const cancelled = STATE.deliveries.filter(x=>x.status==='cancelled').length;
+  if(!total)
+    return `<div class="empty-state"><div class="e-icon">📈</div><p>Nenhum dado disponível ainda.<br>Os relatórios serão gerados conforme as entregas forem realizadas.</p></div>`;
+  return `
+  <div class="chart-card">
+    <h4>🥧 Distribuição de Status</h4>
+    <div class="chart-wrap"><canvas id="chart-pie" data-done="${done}" data-transit="${transit}" data-pending="${pending}" data-cancelled="${cancelled}"></canvas></div>
+  </div>
+  <div class="stat-grid" style="margin-top:0;">
+    <div class="stat-card blue-accent"><div class="s-icon">📦</div><div class="s-val">${total}</div><div class="s-lbl">Total</div></div>
+    <div class="stat-card green-accent"><div class="s-icon">✅</div><div class="s-val">${total?Math.round(done/total*100):0}%</div><div class="s-lbl">Taxa Conclusão</div></div>
+    <div class="stat-card yellow-accent"><div class="s-icon">🔄</div><div class="s-val">${transit}</div><div class="s-lbl">Em Trânsito</div></div>
+    <div class="stat-card red-accent"><div class="s-icon">⏳</div><div class="s-val">${pending}</div><div class="s-lbl">Pendentes</div></div>
+  </div>`;
+}
+
+// Pie chart (lazy)
+document.addEventListener('click', e=>{
+  const c = document.getElementById('chart-pie');
+  if(c && !c._chart && document.getElementById('admin-tab-content')?.contains(e.target)){
+    c._chart = true;
+    const done=parseInt(c.dataset.done)||0, transit=parseInt(c.dataset.transit)||0,
+          pending=parseInt(c.dataset.pending)||0, cancelled=parseInt(c.dataset.cancelled)||0;
+    new Chart(c,{
+      type:'doughnut',
+      data:{labels:['Concluídas','Em Trânsito','Pendentes','Canceladas'],
+        datasets:[{data:[done,transit,pending,cancelled],backgroundColor:['#10b981','#1c64f2','#f59e0b','#ef4444'],borderWidth:0,hoverOffset:8}]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{position:'right',labels:{font:{size:12},color:'#475569',boxWidth:12}}}}
+    });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────
+// ADMIN CHART (bar)
+// ─────────────────────────────────────────────────────────────
+function initAdminChart(){
+  const ctx = document.getElementById('chart-week');
+  if(!ctx) return;
+  if(chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],
+      datasets:[
+        {label:'Concluídas',data:[0,0,0,0,0,0,0],backgroundColor:'rgba(26,86,219,.8)',borderRadius:8,borderSkipped:false},
+        {label:'Pendentes', data:[0,0,0,0,0,0,0],backgroundColor:'rgba(245,158,11,.7)',borderRadius:8,borderSkipped:false}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'top',labels:{font:{size:11,weight:'bold'},color:'#64748b',boxWidth:10}}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:11}}},
+        y:{grid:{color:'rgba(226,232,240,.5)'},ticks:{color:'#94a3b8',font:{size:11}},beginAtZero:true}
+      }
+    }
+  });
+}
+
+function updateAdminChart(){
+  if(!chartInstance) return;
+  // Build last-7-days data dynamically from Firestore deliveries
+  const days = Array(7).fill(0).map((_,i)=>{
+    const d=new Date(); d.setDate(d.getDate()-6+i);
+    return d.toLocaleDateString('pt-BR',{weekday:'short'});
+  });
+  const doneData   = Array(7).fill(0);
+  const pendData   = Array(7).fill(0);
+  STATE.deliveries.forEach(del=>{
+    if(!del.createdAt?.seconds) return;
+    const d = new Date(del.createdAt.seconds*1000);
+    const label = d.toLocaleDateString('pt-BR',{weekday:'short'});
+    const idx = days.indexOf(label);
+    if(idx<0) return;
+    if(del.status==='done') doneData[idx]++;
+    else if(del.status==='pending') pendData[idx]++;
+  });
+  chartInstance.data.labels = days;
+  chartInstance.data.datasets[0].data = doneData;
+  chartInstance.data.datasets[1].data = pendData;
+  chartInstance.update('none');
+}
+
+// ─────────────────────────────────────────────────────────────
+// ADMIN ACTIONS
+// ─────────────────────────────────────────────────────────────
+function updateAdminCounters(){
+  const total = STATE.deliveries.length;
+  const done  = STATE.deliveries.filter(d=>d.status==='done').length;
+  const tra   = STATE.deliveries.filter(d=>d.status==='transit').length;
+  const pend  = STATE.deliveries.filter(d=>d.status==='pending').length;
+  document.getElementById('a-total').textContent = total;
+  document.getElementById('a-done').textContent  = done;
+  document.getElementById('a-transit').textContent = tra;
+  document.getElementById('a-pending').textContent = pend;
+}
+
+async function createDelivery(){
+  const name     = document.getElementById('f-name').value.trim();
+  const addr     = document.getElementById('f-addr').value.trim();
+  const driverUid= document.getElementById('f-driver').value;
+  const priority = document.getElementById('f-priority').value;
+  const obs      = document.getElementById('f-obs').value.trim();
+  if(!name || !addr){ showToast('⚠️ Preencha nome e endereço'); return; }
+
+  const driverName = STATE.drivers.find(d=>(d.uid||d.id)===driverUid)?.name || '';
+  try{
+    const {collection, addDoc, serverTimestamp} = window.$firebase;
+    await addDoc(collection(window.$db,'deliveries'), {
+      client:name, addr, driverUid, driver:driverName, priority, obs,
+      status:'pending', time:fmtTime(),
+      createdAt:serverTimestamp(), updatedAt:serverTimestamp()
+    });
+    ['f-name','f-addr','f-obs'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+    document.getElementById('f-driver').value='';
+    closeModal('modal-new');
+    showToast('✅ Entrega criada!');
+    adminTab('deliveries');
+  } catch(e){
+    showToast('❌ Erro ao criar entrega: '+e.message);
+  }
+}
+
+function openStatusModal(id){
+  const d = STATE.deliveries.find(x=>x.id===id);
+  if(!d) return;
+  STATE.selectedDeliveryId = id;
+  document.getElementById('s-delivery').value = `${d.client} – ${d.addr}`;
+  document.getElementById('s-status').value = d.status;
+  openModal('modal-status');
+}
+
+async function updateDeliveryStatus(){
+  const newStatus = document.getElementById('s-status').value;
+  try{
+    const {doc, updateDoc, serverTimestamp} = window.$firebase;
+    await updateDoc(doc(window.$db,'deliveries',STATE.selectedDeliveryId), {
+      status: newStatus, updatedAt: serverTimestamp(),
+      ...(newStatus==='done'?{finishedAt:fmtTime()}:{})
+    });
+    closeModal('modal-status');
+    showToast('✅ Status atualizado!');
+  } catch(e){
+    showToast('❌ Erro: '+e.message);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// PROFILE MODAL
+// ─────────────────────────────────────────────────────────────
+function openModal(id){
+  if(id==='modal-profile' && STATE.user){
+    const p = STATE.profile || {};
+    document.getElementById('p-name').textContent  = p.name  || STATE.user.displayName || '–';
+    document.getElementById('p-email').textContent = p.email || STATE.user.email       || '–';
+    document.getElementById('p-uid').value         = STATE.user.uid;
+    document.getElementById('p-avatar').textContent= p.role==='admin' ? '👨‍💼' : '🧑‍✈️';
+    document.getElementById('p-role-badge').textContent = p.role==='admin' ? '👨‍💼 Administrador' : '🧑‍✈️ Motorista';
+  }
+  document.getElementById(id)?.classList.add('open');
+}
+function closeModal(id){ document.getElementById(id)?.classList.remove('open'); }
+function closeModalOutside(e, id){ if(e.target.id===id) closeModal(id); }
+
+// ─────────────────────────────────────────────────────────────
+// SERVICE WORKER (PWA offline + iPhone)
+// ─────────────────────────────────────────────────────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js')
+      .then(()=>console.log('✅ SW registrado'))
+      .catch(e=>console.warn('SW erro:', e));
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+function fmtDate(){
+  return new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+}
+function fmtTime(){
+  return new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+function esc(str){
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

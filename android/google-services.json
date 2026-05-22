@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "106783909754",
+    "project_id": "hmb-transportes",
+    "storage_bucket": "hmb-transportes.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:106783909754:android:e75a623d090321fdcb18c3",
+        "android_client_info": {
+          "package_name": "com.hmbtransportes.hmbtrack"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDEYoUYpYZULy_r6CQBHmYsntt6Ukvwibk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
